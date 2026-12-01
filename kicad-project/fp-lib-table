@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "Local_Footprints") (type "KiCad") (uri "${KIPRJMOD}/assets/footprints/Local_Footprints.pretty") (options "") (descr ""))
+)

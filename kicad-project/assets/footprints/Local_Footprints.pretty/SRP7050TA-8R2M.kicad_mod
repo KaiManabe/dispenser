@@ -1,0 +1,96 @@
+(footprint "SRP7050TA-8R2M"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "REF**"
+		(at 0 -5.334 0)
+		(unlocked yes)
+		(layer "F.SilkS")
+		(uuid "a3107a45-ec47-4bf5-931f-704c23250b2c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "SRP7050TA-8R2M"
+		(at 0 5.207 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "de082d76-f6b3-40c4-ac1d-bedf16d067d1")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "cd5f212c-09c4-49b5-b954-3e5379d6b50c")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "45960256-d8bc-4e0e-96d5-d8ef217985bf")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_rect
+		(start -5 -4)
+		(end 5 4)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "6ac1bf3b-af55-4f63-ac5c-6355df192e8d")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 6.707 0)
+		(unlocked yes)
+		(layer "F.Fab")
+		(uuid "9fa190ff-71a5-4ab5-92bb-3cea86e44d37")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" smd roundrect
+		(at -2.725 0)
+		(size 2.95 3.5)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.15)
+		(uuid "cd741b09-0290-456b-ba09-6b69a842dd10")
+	)
+	(pad "2" smd roundrect
+		(at 2.725 0)
+		(size 2.95 3.5)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(roundrect_rratio 0.15)
+		(uuid "7297597d-a860-44f8-9b20-ca2b6b30d58c")
+	)
+	(embedded_fonts no)
+)
