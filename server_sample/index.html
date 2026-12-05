@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ディスペンサー操作</title>
+  <style>
+    :root { color-scheme: light dark; font: 1rem/1.55 system-ui, sans-serif; }
+    body { margin: 0 auto; max-width: 52rem; padding: 1.5rem; }
+    section { border-top: 1px solid GrayText; padding: 1rem 0; }
+    h1, h2 { line-height: 1.25; }
+    form, .actions { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem; }
+    form + form, .actions { margin-top: 1rem; }
+    label { display: grid; gap: .25rem; }
+    input, select, button { font: inherit; }
+    input[type=number] { width: 8rem; }
+    #led-form { display: grid; justify-items: start; }
+    .led-editor { width: 100%; table-layout: fixed; text-align: left; font-size: .9rem; }
+    .led-editor th:last-child { width: 3.5rem; }
+    .led-editor input { box-sizing: border-box; width: 100%; }
+    dl { display: grid; grid-template-columns: minmax(9rem, 1fr) 2fr; gap: .3rem 1rem; }
+    dd { margin: 0; }
+    output { display: block; min-height: 1.6em; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>ディスペンサー操作</h1>
+  <p id="connection" role="status">接続確認中</p>
+  <section aria-labelledby="monitor-title">
+    <h2 id="monitor-title">監視</h2>
+    <dl>
+      <dt>ファームウェア</dt><dd id="version">—</dd>
+      <dt>USB PD 契約</dt><dd id="power">—</dd>
+      <dt>モータ</dt><dd id="motor">—</dd>
+      <dt>ロータ回転速度</dt><dd id="rotor">—</dd>
+      <dt>吐出速度</dt><dd id="flow">—</dd>
+      <dt>照明 LED</dt><dd id="led">—</dd>
+      <dt>コップ</dt><dd id="cup">—</dd>
+      <dt>Wi-Fi 信号強度</dt><dd id="wifi">—</dd>
+      <dt>稼働時間</dt><dd id="uptime">—</dd>
+      <dt>OTA</dt><dd id="ota">—</dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="control-title">
+    <h2 id="control-title">操作</h2>
+    <form id="move-form">
+      <label>単位
+        <select id="unit">
+          <option value="deg">角度 (deg)</option>
+          <option id="volume-option" value="ml" disabled>容量 (mL)</option>
+        </select>
+      </label>
+      <label><span>速度 (<span id="speed-unit">deg/s</span>)</span>
+        <input id="speed" type="number" step="any" aria-describedby="direction-help" required>
+      </label>
+      <label><span>量 (<span id="amount-unit">deg</span>)</span>
+        <input id="amount" type="number" step="any" required>
+      </label>
+      <label><span>連続駆動</span><input id="continuous" type="checkbox"></label>
+      <button id="move" type="submit" disabled>駆動</button>
+      <button id="stop" type="button" disabled>モータ停止</button>
+    </form>
+    <p id="direction-help">速度が正なら正転、負なら逆転します。</p>
+    <form id="led-form">
+      <table class="led-editor">
+        <thead>
+          <tr><th scope="col">明るさ (%)</th><th scope="col">補間時間 (ms)</th><th scope="col">待機時間 (ms)</th><th scope="col">操作</th></tr>
+        </thead>
+        <tbody id="led-steps"></tbody>
+      </table>
+      <div>
+        <button id="add-step" type="button">ステップ追加</button>
+        <button id="play-pattern" type="submit" disabled>シーケンス実行</button>
+      </div>
+    </form>
+    <template id="led-step-template">
+      <tr>
+        <td><input type="number" min="0" max="100" step="any" aria-label="明るさ (%)" required></td>
+        <td><input type="number" min="0" max="86400000" step="1" aria-label="補間時間 (ms)" required></td>
+        <td><input type="number" min="0" max="86400000" step="1" aria-label="待機時間 (ms)" required></td>
+        <td><button type="button" data-remove-step>削除</button></td>
+      </tr>
+    </template>
+    <output id="command-result" aria-live="polite"></output>
+  </section>
+
+  <section aria-labelledby="ota-title">
+    <h2 id="ota-title">ファームウェア更新</h2>
+    <form id="upload-form">
+      <label>ファームウェア
+        <input name="image" type="file" accept=".bin,application/octet-stream" required>
+      </label>
+      <button id="upload" type="submit">アップロード</button>
+    </form>
+    <div class="actions"><button id="update" type="button" disabled>OTA を開始</button></div>
+    <output id="upload-result" aria-live="polite"></output>
+  </section>
+  <script>
+    const element = id => document.getElementById(id);
+    const set = (id, value) => {
+      if (element(id).textContent !== String(value)) element(id).textContent = value;
+    };
+    const monitorIds = ["version", "power", "motor", "rotor", "flow", "led", "cup",
+                        "wifi", "uptime", "ota"];
+    const updatingStates = new Set(["checking", "downloading", "verifying", "rebooting"]);
+    const otaLabels = {
+      idle: "待機", checking: "配布情報を確認中", downloading: "ダウンロード中",
+      verifying: "検証中", rebooting: "再起動中", up_to_date: "新しいバージョンなし",
+      failed: "失敗"
+    };
+    const errors = {
+      firmware_disconnected: "ファームウェアは未接続です",
+      firmware_reply_timeout: "指令への応答がありません",
+      power_unavailable: "駆動に必要な PD 契約がありません",
+      hardware_fault: "ハードウェアまたは制御タスクで異常が発生しました",
+      ota_busy: "OTA を実行中です",
+      flow_uncalibrated: "吐出量が未校正です",
+      out_of_range: "速度または量が設定範囲外です",
+      invalid_command: "指令の形式を確認してください",
+      image_too_large: "OTA スロットの容量を超えています",
+      expected_esp32c3_application: "ESP32-C3 用のアプリケーション .bin を選択してください"
+    };
+    const maxLedSteps = 32;
+    let pendingCommands = 0;
+    let currentFirmware = null;
+
+    function updateUnits() {
+      const label = element("unit").value === "ml" ? "mL" : "deg";
+      set("speed-unit", label + "/s");
+      set("amount-unit", label);
+    }
+
+    function updateStepButtons() {
+      const rows = element("led-steps").rows;
+      element("add-step").disabled = rows.length >= maxLedSteps;
+      for (const row of rows) {
+        row.querySelector("[data-remove-step]").disabled = rows.length === 1;
+      }
+    }
+
+    function addLedStep(values) {
+      const row = element("led-step-template").content.firstElementChild.cloneNode(true);
+      row.querySelectorAll("input").forEach((input, index) => { input.value = values[index]; });
+      element("led-steps").appendChild(row);
+      updateStepButtons();
+    }
+
+    function render(firmware, connectionLabel) {
+      currentFirmware = firmware;
+      set("connection", connectionLabel);
+      const busy = updatingStates.has(firmware?.ota?.state);
+      const driveAllowed = Boolean(firmware?.pd?.ready && !firmware.output_fault && !busy);
+      element("move").disabled = !driveAllowed || pendingCommands > 0;
+      element("play-pattern").disabled = !driveAllowed || pendingCommands > 0;
+      element("stop").disabled = !firmware;
+      element("update").disabled = !firmware?.pd?.ready || busy || pendingCommands > 0;
+      const calibrated = firmware?.motor?.flow_ml_s != null;
+      element("volume-option").disabled = !calibrated;
+      if (!calibrated) element("unit").value = "deg";
+      updateUnits();
+      if (!firmware) {
+        for (const id of monitorIds) set(id, "—");
+        return;
+      }
+
+      const pd = firmware.pd;
+      const motor = firmware.motor;
+      const led = firmware.led;
+      const ota = firmware.ota;
+      const voltage = pd.voltage_min_mv === pd.voltage_max_mv
+        ? `${(pd.voltage_min_mv / 1000).toFixed(2)} V`
+        : `${(pd.voltage_min_mv / 1000).toFixed(2)}〜${(pd.voltage_max_mv / 1000).toFixed(2)} V`;
+      let power = !pd.bus_ok ? "I²C 復旧待ち" : !pd.attached ? "未接続" : "契約確認中";
+      if (pd.explicit_contract) {
+        power = pd.ready ? "駆動可" : "駆動不可";
+        if (pd.voltage_min_mv) power += ` / ${voltage}`;
+        power += ` / ${(pd.current_ma / 1000).toFixed(2)} A (PDO ${pd.source_pdo})`;
+      }
+      set("power", power);
+      set("version", firmware.version);
+      const motorState = firmware.output_fault || motor.fault ? "異常"
+        : motor.active ? "駆動中" : "停止";
+      set("motor", `${motorState} / ${motor.motor_rpm.toFixed(2)} rpm`);
+      set("rotor", `${motor.rotor_deg_s.toFixed(2)} deg/s`);
+      set("flow", calibrated ? `${motor.flow_ml_s.toFixed(3)} mL/s` : "未校正");
+      const ledState = led.running ? "実行中" : led.step_count ? "完了" : "待機";
+      const ledProgress = led.step_count ? ` / ${led.completed_steps}/${led.step_count} ステップ完了` : "";
+      set("led", `${led.percent.toFixed(1)}% / ${ledState}${ledProgress}`);
+      set("cup", `${firmware.cup_present ? "あり" : "なし"} / ADC ${firmware.photo_adc} (閾値 ${firmware.cup_threshold})`);
+      set("wifi", `${firmware.wifi_rssi_dbm} dBm`);
+      set("uptime", `${Math.floor(firmware.uptime_ms / 1000)} 秒`);
+      set("ota", `${otaLabels[ota.state]} / ${ota.progress}%${ota.error ? " / " + ota.error : ""}`);
+    }
+
+    async function poll() {
+      try {
+        const response = await fetch("/api/status", {
+          cache: "no-store", signal: AbortSignal.timeout(2000)
+        });
+        if (!response.ok) throw new Error();
+        const state = await response.json();
+        render(state.firmware, state.connected ? "ファームウェア接続済み" : "ファームウェア未接続");
+      } catch {
+        render(null, "サーバーに接続できません");
+      } finally {
+        setTimeout(poll, 500);
+      }
+    }
+
+    async function post(path, options) {
+      const response = await fetch(path, {method: "POST", ...options});
+      const result = await response.json();
+      if (!response.ok) {
+        const detail = result.detail;
+        throw new Error(errors[detail] || (typeof detail === "string" ? detail : "入力内容を確認してください"));
+      }
+      return result;
+    }
+
+    async function send(command, output = "command-result") {
+      pendingCommands += 1;
+      render(currentFirmware, element("connection").textContent);
+      try {
+        await post("/api/command", {
+          headers: {"Content-Type": "application/json"}, body: JSON.stringify(command)
+        });
+        set(output, "指令を受け付けました");
+      } catch (error) {
+        set(output, error.message);
+      } finally {
+        pendingCommands -= 1;
+        render(currentFirmware, element("connection").textContent);
+      }
+    }
+
+    element("unit").addEventListener("change", updateUnits);
+    element("continuous").addEventListener("change", event => {
+      element("amount").disabled = event.target.checked;
+    });
+    element("move-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const speed = element("speed").valueAsNumber;
+      const amount = element("continuous").checked ? null : element("amount").valueAsNumber;
+      if (!Number.isFinite(speed) || speed === 0 || (amount !== null && !(amount > 0))) {
+        set("command-result", "速度には 0 以外の値、量には正の値を指定してください");
+        return;
+      }
+      send({op: "move", unit: element("unit").value, speed, amount});
+    });
+    element("stop").addEventListener("click", () => send({op: "stop"}));
+    element("add-step").addEventListener("click", () => addLedStep([0, 0, 0]));
+    element("led-steps").addEventListener("click", event => {
+      const button = event.target.closest("[data-remove-step]");
+      if (button && element("led-steps").rows.length > 1) {
+        button.closest("tr").remove();
+        updateStepButtons();
+      }
+    });
+    element("led-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const steps = Array.from(element("led-steps").rows, row =>
+        Array.from(row.querySelectorAll("input"), input => input.valueAsNumber));
+      send({op: "led", steps});
+    });
+    element("update").addEventListener("click", () => send({op: "ota"}, "upload-result"));
+    element("upload-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      element("upload").disabled = true;
+      try {
+        await post("/api/firmware", {body: new FormData(event.target)});
+        set("upload-result", "ファームウェアを配布用に保存しました");
+      } catch (error) {
+        set("upload-result", error.message);
+      } finally {
+        element("upload").disabled = false;
+      }
+    });
+    for (const step of [[100, 1000, 0], [0, 200, 0], [100, 1000, 0], [0, 200, 0], [100, 1000, 0], [0, 200, 0], [100, 1000, 0], [0, 200, 0], [100, 1000, 0], [0, 200, 0]]) addLedStep(step);
+    poll();
+  </script>
+</body>
+</html>
