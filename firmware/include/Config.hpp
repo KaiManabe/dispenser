@@ -29,7 +29,7 @@ constexpr unsigned kMotorMicrosteps = 16;  // M0=Hi-Z、M1=DVDD。
 constexpr double kStepsPerRotorRevolution =
     kMotorGearRatio * kMotorFullSteps * kMotorMicrosteps;
 constexpr double kDegreesPerRevolution = 360;
-constexpr double kMlPerRotorRevolution = 10.0;  // 吐出実測値を設定。0 は未校正。
+constexpr double kMlPerRotorRevolution = 5.344;  // 吐出実測値を設定。0 は未校正。
 constexpr uint32_t kTimerHz = 1000000;
 constexpr uint32_t kMinStepHz = 10;
 constexpr uint32_t kMaxStepHz = 19200;
