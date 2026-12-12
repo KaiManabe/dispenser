@@ -127,7 +127,7 @@ constexpr uint32_t kTaskStack = 8192;
 }  // namespace Network
 
 namespace Ota {
-constexpr char kVersion[] = "0.0.1";
+constexpr char kVersion[] = "1.0.0";
 constexpr char kManifestPath[] = "/ota/version.json";
 constexpr char kBinaryPathPrefix[] = "/ota/images/";
 constexpr uint16_t kHttpTimeoutMs = 3000;
