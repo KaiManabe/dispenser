@@ -39,7 +39,7 @@ constexpr int kForwardDirectionLevel = 1;  // 動作確認済みサンプルと�
 
 namespace PhotoRef {
 constexpr uint8_t kAdcBits = 12;
-constexpr uint16_t kThreshold = 2048;  // 反射で ADC がこの値以下になる。
+constexpr uint16_t kThreshold = 3700;  // 反射で ADC がこの値以下になる。
 constexpr uint32_t kSampleMs = 20;
 }  // namespace PhotoRef
 
