@@ -34,7 +34,7 @@ constexpr uint32_t kTimerHz = 1000000;
 constexpr uint32_t kMinStepHz = 10;
 constexpr uint32_t kMaxStepHz = 19200;
 constexpr uint32_t kWakeUs = 2000;
-constexpr int kForwardDirectionLevel = 0;  // 動作確認済みサンプルと同じ回転方向。
+constexpr int kForwardDirectionLevel = 1;  // 動作確認済みサンプルと同じ回転方向。
 }  // namespace Pump
 
 namespace PhotoRef {
