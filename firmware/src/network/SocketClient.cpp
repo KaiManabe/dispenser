@@ -107,9 +107,7 @@ bool SendStatus(NetworkClient& client) {
   cJSON_AddNumberToObject(root, "uptime_ms", status.uptime_ms);
   cJSON_AddNumberToObject(root, "wifi_rssi_dbm", WiFi.RSSI());
   cJSON_AddBoolToObject(root, "output_fault", status.output_fault);
-  cJSON_AddBoolToObject(root, "cup_present", status.cup_present);
   cJSON_AddNumberToObject(root, "photo_adc", status.photo_adc);
-  cJSON_AddNumberToObject(root, "cup_threshold", Config::PhotoRef::kThreshold);
 
   auto* pd = cJSON_AddObjectToObject(root, "pd");
   cJSON_AddBoolToObject(pd, "bus_ok", power.bus_ok);

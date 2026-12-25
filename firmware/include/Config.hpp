@@ -39,7 +39,6 @@ constexpr int kForwardDirectionLevel = 1;  // 動作確認済みサンプルと�
 
 namespace PhotoRef {
 constexpr uint8_t kAdcBits = 12;
-constexpr uint16_t kThreshold = 3700;  // 反射で ADC がこの値以下になる。
 constexpr uint32_t kSampleMs = 20;
 }  // namespace PhotoRef
 
@@ -127,7 +126,7 @@ constexpr uint32_t kTaskStack = 8192;
 }  // namespace Network
 
 namespace Ota {
-constexpr char kVersion[] = "1.0.0";
+constexpr char kVersion[] = "1.1.0";
 constexpr char kManifestPath[] = "/ota/version.json";
 constexpr char kBinaryPathPrefix[] = "/ota/images/";
 constexpr uint16_t kHttpTimeoutMs = 3000;

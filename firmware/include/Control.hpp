@@ -39,7 +39,6 @@ struct Status {
   MotorStatus motor;
   uint32_t uptime_ms = 0;
   uint16_t photo_adc = 0;
-  bool cup_present = false;
   bool output_fault = false;
   bool led_running = false;
   float led_percent = 0;

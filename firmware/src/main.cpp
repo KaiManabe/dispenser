@@ -148,7 +148,6 @@ void PublishStatus(uint32_t now) {
   status.motor = motor.Status();
   status.uptime_ms = now;
   status.photo_adc = adc;
-  status.cup_present = adc <= Config::PhotoRef::kThreshold;
   status.output_fault = output_fault;
   status.led_running = led.running();
   status.led_percent = led.percent();

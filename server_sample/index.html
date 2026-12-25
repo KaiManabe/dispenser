@@ -35,7 +35,7 @@
       <dt>ロータ回転速度</dt><dd id="rotor">—</dd>
       <dt>吐出速度</dt><dd id="flow">—</dd>
       <dt>照明 LED</dt><dd id="led">—</dd>
-      <dt>コップ</dt><dd id="cup">—</dd>
+      <dt>フォトリフレクタ ADC</dt><dd id="photo-adc">—</dd>
       <dt>Wi-Fi 信号強度</dt><dd id="wifi">—</dd>
       <dt>稼働時間</dt><dd id="uptime">—</dd>
       <dt>OTA</dt><dd id="ota">—</dd>
@@ -101,7 +101,7 @@
     const set = (id, value) => {
       if (element(id).textContent !== String(value)) element(id).textContent = value;
     };
-    const monitorIds = ["version", "power", "motor", "rotor", "flow", "led", "cup",
+    const monitorIds = ["version", "power", "motor", "rotor", "flow", "led", "photo-adc",
                         "wifi", "uptime", "ota"];
     const updatingStates = new Set(["checking", "downloading", "verifying", "rebooting"]);
     const otaLabels = {
@@ -187,7 +187,7 @@
       const ledState = led.running ? "実行中" : led.step_count ? "完了" : "待機";
       const ledProgress = led.step_count ? ` / ${led.completed_steps}/${led.step_count} ステップ完了` : "";
       set("led", `${led.percent.toFixed(1)}% / ${ledState}${ledProgress}`);
-      set("cup", `${firmware.cup_present ? "あり" : "なし"} / ADC ${firmware.photo_adc} (閾値 ${firmware.cup_threshold})`);
+      set("photo-adc", firmware.photo_adc);
       set("wifi", `${firmware.wifi_rssi_dbm} dBm`);
       set("uptime", `${Math.floor(firmware.uptime_ms / 1000)} 秒`);
       set("ota", `${otaLabels[ota.state]} / ${ota.progress}%${ota.error ? " / " + ota.error : ""}`);
